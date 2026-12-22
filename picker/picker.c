@@ -169,6 +169,10 @@ static void pk_glow(uint32_t ids) {
 }
 #endif
 
+#ifdef BUDDY_STAGE
+#include "perform.c"
+#endif
+
 static void pk_main(void) {
   pk_keys_t k;
   fm1_wdt_arm(0x0D); /* ~8 s, fed by ldr_poll */
@@ -176,6 +180,10 @@ static void pk_main(void) {
   scr_init();
   fm1_input_init();
   fm1_adc_init();
+#ifdef BUDDY_STAGE
+  usb_start();
+  stage_loop();
+#else
   pk_begin();
   usb_start();
   for (;;) {
@@ -199,6 +207,7 @@ static void pk_main(void) {
     pk_glow(pk_lit());
     pk_tick(now, &k);
   }
+#endif
 }
 
 extern uint32_t _bss_start[], _bss_end[];

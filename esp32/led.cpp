@@ -61,7 +61,11 @@ static void task(void*) {
   rlcdBegin();
   for (;;) {
     rlcdStatus((Led)state.load());
+#ifdef LIL_AMOLED
+    delay(8);
+#else
     delay(100);
+#endif
   }
 #else
   for (;;) {
@@ -96,7 +100,7 @@ void ledBegin() {
 #endif
   pinMode(BOOT_PIN, INPUT_PULLUP);
 #ifdef LIL_RLCD
-  xTaskCreatePinnedToCore(task, "rlcd", 4096, 0, 1, 0, 1);
+  xTaskCreatePinnedToCore(task, "rlcd", 8192, 0, 1, 0, 1);
 #else
   xTaskCreatePinnedToCore(task, "led", 2048, 0, 1, 0, 1);
 #endif

@@ -1,0 +1,54 @@
+# FM1Buddy on the round Waveshare ESP32-S3 Touch AMOLED 1.75-B
+
+This experimental target builds on LilFM1Buddy. It has a 466 × 466 CO5300 screen, CST9217 touch,
+ES8311 DAC and a speaker amp. The synth plays through the board. See the
+[Waveshare BSP](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75/tree/main/firmware/brookesia/components/waveshare__esp32_s3_touch_amoled_1_75)
+for the pinout, LCD setup and audio clocks, and Waveshare's bundled SensorLib for the touch packet layout.
+
+## Play
+
+Choose SYNTH. The top arrows select a track and engine. Minus and plus change the track's preset.
+Tap notes to audition. USB MIDI Note On and Off from a connected controller play the selected track.
+Each engine has six voices and three original patches.
+
+| Track | Engine | Patches |
+| --- | --- | --- |
+| 1 | Two-operator FM | Glass, Wire, Chime |
+| 2 | Additive organ | Reed, Pipe, Gospel |
+| 3 | Filtered oscillator | Saw, Pulse, Triangle |
+
+REC starts recording or switches between overdub and playback. Each track holds one note per
+sixteenth step. Record a line, change tracks and layer a second line as the first repeats.
+The loop is four bars of 4/4 at 120 BPM. PLAY starts the saved phrase. STOP stops playback.
+CLEAR asks for confirmation before clearing just the selected lane. After leaving record mode,
+allow two seconds for the current track, three patches and one phrase to save to NVS.
+There is no arrangement editor, audio recording or import of other instruments' preset files.
+
+## Link both screens
+
+Power both devices independently. Eject the USB drive on the computer, disconnect, connect
+directly to a powered FM-1 via a USB data cable and power up the board. Save FM-1 edits first.
+With playback stopped, select FM-1, RAM LINK and CONTINUE. This temporarily interrupts the
+running firmware and uses its USB boot command to start stage.app in RAM. It requires firmware
+that accepts the command. Return to SYNTH. The display should say FM-1 LINK.
+
+SELECT changes engine, Knob 1 or PRESETS changes sound, OCT changes octave and PLAY and REC
+control the loop. The FM-1 keyboard sends held keys. Both screens follow the ESP32.
+This mode has a dedicated control layout. It does not run Felucca or SHRUB at the same time.
+Restart the FM-1 to return to its installed firmware. No firmware install is needed for engine changes.
+
+## Physical firmware
+
+With normal firmware running, FM-1 offers preset commands for Felucca and SHRUB as described in
+the RLCD section. FIRMWARE opens the separate RAM picker. Back up settings first. The actual
+selection and confirmation are on the FM-1. Confirming an install replaces firmware and can
+replace settings. Keep power connected. Use backups only on their original FM-1.
+
+## Build
+
+Use the pinned submodules. Run `pio run -e amoled`. This target has a different partition layout
+from RLCD. Make a verified backup before installing. Build the RAM companion with
+`PI32V2_TOOLCHAIN=/path/to/pi32v2 sh picker/stage.sh` using pi32v2 LLVM 23.1.5-2.
+Copy `build/stage.app` and the standard `lilfm1.bin` to the LILBUDDY drive root.
+Keep private snapshots local. Eject the drive to access serial commands `stage`, `info` and `ls`.
+Run `g++ -std=c++17 tests/synth.cpp -o /tmp/test-synth && /tmp/test-synth` to test the DSP.

@@ -1,0 +1,5 @@
+# Name,   Type, SubType, Offset,   Size
+# the program, and the rest a FAT drive (disk.cpp). 0xE000: boot_app0.bin (unused, but the build writes it)
+nvs,      data, nvs,     0x9000,   0x5000,
+factory,  app,  factory, 0x10000,  0x1F0000,
+drive,    data, fat,     0x200000, 0xE00000,

@@ -68,6 +68,7 @@
 #include "hal.h"
 #include "lil.h"
 #include "live.h"
+#include "stage.h"
 #include "mflr_loader.h"
 #include "midi.h"
 #include "rom.h"
@@ -601,6 +602,15 @@ static void command(const char* line, int dev) {
     reply("ERR Its drive didn't mount.");
     return;
   }
+#ifdef LIL_AMOLED
+  if (!strcmp(cmd,"stage") && !fm1) {
+    char info[150];
+    stage::status(info,sizeof info);
+    extern void panelReport(char*,int);
+    char panel[64]; panelReport(panel,sizeof panel);reply("%s",panel);
+    reply("%s",info);
+  } else
+#endif
   if (!strcmp(cmd, "info")) {
     std::vector<uint8_t> l;
     char theme[16] = "";
@@ -792,6 +802,9 @@ static bool commands() {
     for (uint32_t n; (n = midi::sysex(d, m));) {
 #ifdef LIL_RLCD
       live::received(d, m, n);
+#ifdef LIL_AMOLED
+      stage::packet(d,m,n);
+#endif
 #endif
       if (n > 5 && m[1] == 0x7D && m[2] == 0x4C && m[3] == 0x42 && m[4] >= 0x20) {
         m[n - 1] = 0;  // (the F7)
@@ -834,6 +847,18 @@ static void host(void*) {
   for (;;) {
     delay(10);
 #ifdef LIL_RLCD
+#ifdef LIL_AMOLED
+    stage::service();
+    idle = millis();
+    if (!menu && live::linkRequested()) {
+      if (exists("stage.app") && find(200) >= 0) {
+        e = toRom(false);
+        if (!e) e = runProgram("stage.app");
+        if(e) fail(e);
+        else led(LED_READY);
+      }
+    }
+#endif
     if (!menu && live::tick()) {
 #else
     if (!menu && bootPressed()) {

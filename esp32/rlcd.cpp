@@ -1,7 +1,7 @@
 // Waveshare ESP32-S3-RLCD-4.2. Status only, so a slow panel never stalls the USB host.
 // ST7305 init values and packing adapted from Waveshare display_bsp.cpp (Apache-2.0)
 // https://github.com/waveshareteam/ESP32-S3-RLCD-4.2/tree/eb1f63427d735a22b9c30e22fa63ebddae1834d3
-#ifdef LIL_RLCD
+#if defined(LIL_RLCD) && !defined(LIL_AMOLED)
 #include <Arduino.h>
 #include <SPI.h>
 

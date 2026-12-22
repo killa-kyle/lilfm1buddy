@@ -1,6 +1,7 @@
 // The host task owns MIDI and storage. Only a screen snapshot crosses to the panel task.
 #ifdef LIL_RLCD
 #include "live.h"
+#include "stage.h"
 
 #include <Arduino.h>
 #include <Preferences.h>
@@ -257,6 +258,10 @@ void received(int d, const uint8_t* m, uint32_t n) {
   if (!edited && saved >= 0 && saved < count && saved != i && !(n >= 39 && (m[36] || m[37])))
     selectPreset(saved);
 }
+#ifdef LIL_AMOLED
+static bool launch;
+bool linkRequested() {bool requested=launch;launch=false;return requested;}
+#endif
 bool tick() {
   openStore();
   scan();
@@ -286,8 +291,20 @@ bool tick() {
   }
   if (changed && pending < 0 && int32_t(now - saveAt) >= 0)
     flush();
+#ifdef LIL_AMOLED
+  switch(stage::take()){
+   case stage::Previous: input(Double);break;
+   case stage::Next: input(Tap);break;
+   case stage::Pin: if(indexNow>=0&&total&&ready&&prefs.putInt(key(true),indexNow)) favorite=indexNow;break;
+   case stage::Recall: selectPreset(favorite);break;
+   case stage::Link: flush();launch=true;break;
+   case stage::Picker: flush();return true;
+   default:break;
+  }
+#else
   if (input(button()))
     return true;
+#endif
   render();
   return false;
 }

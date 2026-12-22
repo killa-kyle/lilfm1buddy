@@ -7,6 +7,7 @@ struct Screen {
 };
 Screen screen();
 bool tick();
+bool linkRequested();
 void received(int d, const uint8_t* m, uint32_t n);
 void installed(const char* file);
 }  // namespace live
