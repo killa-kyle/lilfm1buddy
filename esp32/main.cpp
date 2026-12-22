@@ -67,6 +67,7 @@
 #include "fm1.h"
 #include "hal.h"
 #include "lil.h"
+#include "live.h"
 #include "mflr_loader.h"
 #include "midi.h"
 #include "rom.h"
@@ -775,6 +776,9 @@ static void doAction() {
     sleepNow();  // (so its log, and the LED, say what happened)
     return;
   }
+#ifdef LIL_RLCD
+  if (a == ACT_INSTALL) live::installed(actFile.c_str());
+#endif
   led(LED_DONE);
   say("Done.");
   restart();
@@ -786,6 +790,9 @@ static bool commands() {
   for (int d = 0; d < MIDI_USB; d++) {
     uint8_t m[SYSEX_MAX + 1];
     for (uint32_t n; (n = midi::sysex(d, m));) {
+#ifdef LIL_RLCD
+      live::received(d, m, n);
+#endif
       if (n > 5 && m[1] == 0x7D && m[2] == 0x4C && m[3] == 0x42 && m[4] >= 0x20) {
         m[n - 1] = 0;  // (the F7)
         command((char*)m + 4, d);
@@ -798,13 +805,18 @@ static bool commands() {
 
 // on the FM-1 (or a hub): routing, and commands, until BOOT (or a wake by it, or key mode): the menu
 static void host(void*) {
+#ifdef LIL_RLCD
+  bool menu = hal::recoveryMode();
+#else
   bool menu = hal::recoveryMode() || esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0;
+#endif
   bool routes = !menu && routing();
   const char* e;
   if (menu && (e = startMenu(true))) {
     fail(e);
     sleepNow();
   }
+#ifndef LIL_RLCD
   if (!menu && !routes && !afterJob && fsOk) {  // (nothing else to do: the menu by itself, if its firmware takes it)
     if ((e = startMenu(false))) {
       say("%s No menu by itself: BOOT for it.", e);
@@ -813,6 +825,7 @@ static void host(void*) {
       menu = true;
     }
   }
+#endif
   if (!menu) {
     led(routes ? LED_ROUTING : LED_READY);
     say("%sBOOT: the menu on the FM-1.", routes ? "Routing MIDI. " : "");
@@ -820,7 +833,11 @@ static void host(void*) {
   uint32_t idle = millis(), count = 0;
   for (;;) {
     delay(10);
+#ifdef LIL_RLCD
+    if (!menu && live::tick()) {
+#else
     if (!menu && bootPressed()) {
+#endif
       if ((e = startMenu(true))) {
         fail(e);
         sleepNow();
@@ -847,6 +864,9 @@ static void host(void*) {
       ledFlash(FLASH_MIDI);
       count = c;
     }
+#ifdef LIL_RLCD
+    if (!menu && any) idle = millis();
+#endif
     if (routes && any) {
       idle = millis();
       bleConnect();

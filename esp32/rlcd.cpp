@@ -8,6 +8,7 @@
 #include <atomic>
 
 #include "lil.h"
+#include "live.h"
 
 namespace {
 struct felucca_font_t {
@@ -69,7 +70,8 @@ void bar(int y, int width, int height) {
 void text(int y, const char* s, int scale, bool black = true) {
   int x = (400 - 8 * scale * (int)strlen(s)) / 2;
   for (; *s; ++s, x += scale * 8) {
-    int g = *s - FONT_S.first;
+    unsigned ch = (unsigned char)*s;
+    int g = (ch >= FONT_S.first && ch <= FONT_S.last ? ch : '?') - FONT_S.first;
     int w = FONT_S.bw[g];
     for (int j = 0; j < FONT_S.h; ++j)
       for (int i = 0; i < w; ++i) {
@@ -89,25 +91,37 @@ void rlcdProgress(int value) { percent = value; }
 void rlcdStatus(Led state) {
   static int last = -1, previous = -1;
   int p = (state == LED_READING || state == LED_WRITING) ? percent.load() : -1;
-  if (last == state && previous == p)
+  static live::Screen old{};
+  live::Screen current{};
+  if (state == LED_READY || state == LED_ROUTING) current = live::screen();
+  if (last == state && previous == p && !memcmp(&old, &current, sizeof old))
     return;
   if (!frame)
     return;
+  old = current;
   last = state;
   previous = p;
   memset(frame, 0xff, 15000);
   bar(20, 360, 52);
-  text(30, "LIL FM1 BUDDY", 2, false);
-  text(106, messages[state][0], 3);
-  if (p >= 0) {
-    bar(168, 360, 2);
-    bar(172, 360 * p / 100, 12);
-    bar(186, 360, 2);
+  if (current.title[0]) {
+    text(30, current.title, 2, false);
+    text(97, current.patch, strlen(current.patch) > 15 ? 2 : 3);
+    text(161, current.detail, strlen(current.detail) > 23 ? 1 : 2);
+    bar(214, 360, 2);
+    text(242, current.hint, strlen(current.hint) > 23 ? 1 : 2);
   } else {
-    bar(181, 360, 2);
+    text(30, "LIL FM1 BUDDY", 2, false);
+    text(106, messages[state][0], 3);
+    if (p >= 0) {
+      bar(168, 360, 2);
+      bar(172, 360 * p / 100, 12);
+      bar(186, 360, 2);
+    } else {
+      bar(181, 360, 2);
+    }
+    text(213, messages[state][1], strlen(messages[state][1]) > 23 ? 1 : 2);
+    text(263, "WAVESHARE  /  RLCD 4.2", 1);
   }
-  text(213, messages[state][1], strlen(messages[state][1]) > 23 ? 1 : 2);
-  text(263, "WAVESHARE  /  RLCD 4.2", 1);
   panel.beginTransaction(SPISettings(10000000, MSBFIRST, SPI_MODE0));
   const uint8_t cols[] = {0x12, 0x2a}, rows[] = {0, 0xc7};
   send(0x2a, cols, 2);

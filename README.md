@@ -15,7 +15,20 @@ Working on hardware (2026-10-30): fomajam and baudgirl installed from the FM-1's
 Build this fork with `pio run -e rlcd`. The target uses 16 MB flash, 8 MB octal PSRAM,
 the native USB port, BOOT on GPIO0 and the 400 × 300 ST7305 for status and progress.
 The picker runs on the FM-1. The RLCD uses internal flash for LILBUDDY and leaves the microSD alone.
-This target has passed compilation. Physical USB-host and panel checks are pending.
+The FM-1 runs the synth. On a normal start the controller leaves the installed firmware in place.
+It stores the last successful install filename for reference and keeps a separate preset and pin
+for Felucca and SHRUB in NVS. Allow two seconds after a change before powering down.
+
+- Tap BOOT for next, double-tap for previous. Hold for at least 0.8 seconds and release for actions.
+  Tap to move, hold and release to choose. Pin stores a preset number. Go to pin recalls it.
+- Felucca uses channel 1 program changes (1–128 on screen). The active engine determines
+  which programs exist. The controller remembers the last request it queued and retries it
+  on connection. It cannot see edits or changes made directly on Felucca.
+- SHRUB uses [editor SysEx](https://shrub.audio/editor/shrub-link.js) to read the preset name,
+  number and bank size. A valid state reply is required before recall. Edited patches block
+  preset changes. Program numbers assume the same bank order. Other firmware uses the picker only.
+- Run the simulated MIDI and reconnect tests with the command in `tests/live/check.cpp`,
+  then run the resulting executable. Physical USB-host and panel checks are pending.
 
 Back up the board before changing the partition layout. For the first install on a board
 running unrelated firmware, erase the ESP32 only after verifying its backup. Upload with
@@ -25,7 +38,8 @@ installer may not include this fork's RLCD target.
 1. Connect to the computer. Copy `lilfm1.bin`, named 1 MiB FM-1 backups and any compatible
    `.fwsc` packages to the root of LILBUDDY. Eject it and disconnect the computer.
 2. With power available to both devices, connect the native USB port to the FM-1.
-   Reset the RLCD to start host detection. Press BOOT if the menu needs a manual start.
+   Power up the RLCD. Save edits on the FM-1. Hold BOOT and release, tap once to reach
+   FIRMWARE MENU, then hold and release to start the picker. This interrupts audio.
 3. On the FM-1, SAVE lists snapshots and HOME lists packages. Use SEL and OCT+.
    The second OCT+ confirms a write. Back up current edits first. Snapshots replace settings.
    Keep both devices powered through the restart. If the display says STOPPED, inspect log.txt.
