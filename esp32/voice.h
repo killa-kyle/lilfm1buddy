@@ -5,7 +5,7 @@
 
 // One audio task owns all voices. The hardware patch bank is independent.
 struct Synth {
-  enum { Rate = 32000,
+  enum { Rate = 44100,
          Voices = 6 };
   struct Voice {
     unsigned phase, step;
@@ -19,7 +19,7 @@ struct Synth {
   unsigned steps[128];
   Synth() {
     for (int i = 0; i < 1024; i++) sine[i] = sinf(i * 6.28318531f / 1024);
-    for (int i = 0; i < 128; i++) steps[i] = unsigned(440.f * powf(2.f, (i - 69) / 12.f) * (4294967296.f / Rate));
+    for (int i = 0; i < 128; i++) steps[i] = unsigned(440.f * powf(2.f, (i - 69) / 12.f) * (4294967296.f / float(Rate)));
   }
   void panic() {
     for (auto& v : voice) v = {};

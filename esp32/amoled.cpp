@@ -5,6 +5,7 @@
 #include <Wire.h>
 #include <driver/spi_master.h>
 
+#include "banks.h"
 #include "lil.h"
 #include "live.h"
 #include "sound.h"
@@ -182,7 +183,7 @@ void tap(int x, int y, Led state) {
         until = millis() + 5000;
       }
     }
-  } else if (ready(state)) {
+  } else if (ready(state) && source < 0) {
     if (nearY(y, 202)) {
       if (x < 130)
         ask(Previous);
@@ -201,8 +202,6 @@ void tap(int x, int y, Led state) {
     }
   }
 }
-const char* engines[] = {"FM", "ORGAN", "FILTER"};
-const char* patches[] = {"GLASS", "WIRE", "CHIME", "REED", "PIPE", "GOSPEL", "SAW", "PULSE", "TRIANGLE"};
 void render(Led state, live::Screen s) {
   int b = bank, t = transport;
   rect(0, 0, 466, 466, ink);
@@ -227,10 +226,12 @@ void render(Led state, live::Screen s) {
     if (!page) {
       pad(88, 132, 70, "<");
       pad(378, 132, 70, ">");
-      label(233, 132, engines[b / 3], 3, mint);
+      label(233, 132, engineName(b), 3, mint);
+      if (b / 128 == 3)
+        label(233, 165, fel_name(b % 128), 1, dim);
       pad(72, 202, 76, "-");
       pad(394, 202, 76, "+");
-      label(233, 202, patches[b], 3, white);
+      label(233, 202, patchName(b), strlen(patchName(b)) > 9 ? 2 : 3, white);
       for (int j = 0; j < 7; j++) {
         const char* notes[] = {"C", "C#", "D", "D#", "E", "F", "F#"};
         pad(79 + 51 * j, 275, 46, notes[j], key == 60 + j ? gold : slate);
@@ -250,7 +251,16 @@ void render(Led state, live::Screen s) {
       label(233, 252, "EJECT AND CONNECT", 2, white);
       label(233, 300, "TO THE FM-1", 2, white);
     } else {
-      label(233, 119, source >= 0 ? "RAM LINK" : s.title, 2, mint);
+      if (source >= 0) {
+        label(233, 125, "RAM LINK", 2, mint);
+        label(233, 184, engineName(b), 3, white);
+        label(233, 246, patchName(b), 2, gold);
+        label(233, 320, "TAP SYNTH TO PLAY", 2, dim);
+        label(233, 367, "REBOOT FM-1 TO EXIT", 1, dim);
+        show();
+        return;
+      }
+      label(233, 119, s.title, 2, mint);
       label(233, 160, s.detail, 1, dim);
       pad(79, 202, 74, "<");
       pad(387, 202, 74, ">");
@@ -286,6 +296,7 @@ void rlcdBegin() {
 }
 void rlcdStatus(Led state) {
   static uint32_t old = ~0u;
+  static int lastBank = -1;
   static live::Screen was{};
   static bool down;
   static uint32_t seen;
@@ -307,8 +318,10 @@ void rlcdStatus(Led state) {
     down = false;
   }
   auto s = live::screen();
-  uint32_t code = int(state) + 16 * page + 32 * armed + 128 * bank + 2048 * transport + 8192 * (key + 1) + 1048576 * (source >= 0) + 2097152 * (transport ? beat.load() : 0) + 33554432u * progress;
-  if (code != old || memcmp(&was, &s, sizeof s)) {
+  uint32_t code = int(state) + 16 * page + 32 * armed + 2048 * transport + 8192 * (key + 1) + 1048576 * (source >= 0) + 2097152 * (transport ? beat.load() : 0) + 33554432u * progress;
+  int currentBank = bank;
+  if (currentBank != lastBank || code != old || memcmp(&was, &s, sizeof s)) {
+    lastBank = currentBank;
     old = code;
     was = s;
     render(state, s);
