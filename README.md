@@ -10,6 +10,29 @@ between them too.
 
 Working on hardware (2026-10-30): fomajam and baudgirl installed from the FM-1's own menu.
 
+## Waveshare ESP32-S3-RLCD-4.2 (experimental)
+
+Build this fork with `pio run -e rlcd`. The target uses 16 MB flash, 8 MB octal PSRAM,
+the native USB port, BOOT on GPIO0 and the 400 × 300 ST7305 for status and progress.
+The picker runs on the FM-1. The RLCD uses internal flash for LILBUDDY and leaves the microSD alone.
+This target has passed compilation. Physical USB-host and panel checks are pending.
+
+Back up the board before changing the partition layout. For the first install on a board
+running unrelated firmware, erase the ESP32 only after verifying its backup. Upload with
+`pio run -e rlcd -t upload`. For updates, preserve the drive. The upstream hosted
+installer may not include this fork's RLCD target.
+
+1. Connect to the computer. Copy `lilfm1.bin`, named 1 MiB FM-1 backups and any compatible
+   `.fwsc` packages to the root of LILBUDDY. Eject it and disconnect the computer.
+2. With power available to both devices, connect the native USB port to the FM-1.
+   Reset the RLCD to start host detection. Press BOOT if the menu needs a manual start.
+3. On the FM-1, SAVE lists snapshots and HOME lists packages. Use SEL and OCT+.
+   The second OCT+ confirms a write. Back up current edits first. Snapshots replace settings.
+   Keep both devices powered through the restart. If the display says STOPPED, inspect log.txt.
+4. The ST7305 setup and packing are adapted from Waveshare's
+   [panel driver](https://github.com/waveshareteam/ESP32-S3-RLCD-4.2/tree/eb1f63427d735a22b9c30e22fa63ebddae1834d3)
+   under [Apache-2.0](LICENSE-WAVESHARE).
+
 ## You need
 
 - an ESP32-S3 board with PSRAM. Recommended: a [Seeed XIAO ESP32S3 Plus](https://www.aliexpress.us/item/3256808143430495.html):

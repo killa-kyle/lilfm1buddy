@@ -142,6 +142,9 @@ static void mapStart() {
 
 // the loader's screen, as the job goes: the percentage on its first row, the sectors under it
 static void mapShow(const char* what, uint32_t done, uint32_t total) {
+#ifdef LIL_RLCD
+  rlcdProgress(total ? done * 100u / total : 100u);
+#endif
   if (!screenOn) {
     return;
   }

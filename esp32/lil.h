@@ -43,3 +43,9 @@ void usbBegin();  // the drive as a USB drive for the computer
 // it's ejected
 bool loop();
 }  // namespace disk
+
+#ifdef LIL_RLCD
+void rlcdBegin();
+void rlcdStatus(Led state);
+void rlcdProgress(int value);
+#endif

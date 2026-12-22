@@ -57,6 +57,13 @@ static void show(bool on, int f) {
 }
 
 static void task(void*) {
+#ifdef LIL_RLCD
+  rlcdBegin();
+  for (;;) {
+    rlcdStatus((Led)state.load());
+    delay(100);
+  }
+#else
   for (;;) {
     int s = state;
     const uint16_t* b = LOOKS[s].blink;
@@ -71,6 +78,7 @@ static void task(void*) {
       }
     }
   }
+#endif
 }
 
 void led(Led l) {
@@ -87,7 +95,11 @@ void ledBegin() {
   pinMode(LED_PIN, OUTPUT);
 #endif
   pinMode(BOOT_PIN, INPUT_PULLUP);
+#ifdef LIL_RLCD
+  xTaskCreatePinnedToCore(task, "rlcd", 4096, 0, 1, 0, 1);
+#else
   xTaskCreatePinnedToCore(task, "led", 2048, 0, 1, 0, 1);
+#endif
 }
 
 void ledEnd() {
