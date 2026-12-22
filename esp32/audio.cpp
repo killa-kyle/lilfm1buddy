@@ -21,7 +21,7 @@ static uint32_t lastFrame;
 static uint8_t lastSeq;
 static uint32_t held;
 static int base;
-static std::atomic<int> changes;
+static std::atomic<int> changes, peak;
 static std::atomic<int> request;
 struct Event {
   int key, velocity;
@@ -185,6 +185,7 @@ void audio(void*) {
       voices[t].engine = t;
       voices[t].patch = song.patch[t];
     }
+    int high = 0;
     for (int i = 0; i < 64; i++) {
       if (mode) {
         step = pos / 4000;
@@ -205,8 +206,11 @@ void audio(void*) {
       }
       int sum = 0;
       for (auto& v : voices) sum += v.next();
+      high = max(high, abs(sum));
       out[i * 2] = out[i * 2 + 1] = constrain(sum, -30000, 30000);
     }
+    if (high > peak.load())
+      peak = high;
     size_t written;
     if (i2s_channel_write(channel, out, sizeof out, &written, 100) != ESP_OK) {
       audioOK = false;
@@ -237,7 +241,7 @@ void startAudio() {
   if (!events || i2s_new_channel(&cfg, &channel, nullptr) || i2s_channel_init_std_mode(channel, &stdcfg) || i2s_channel_enable(channel))
     return;
   // ES8311, 8.192 MHz MCLK, 256x, Philips I2S, DAC only.
-  const uint8_t regs[][2] = {{0, 31}, {0, 0}, {0, 128}, {1, 63}, {2, 0}, {3, 16}, {4, 16}, {5, 0}, {6, 3}, {7, 0}, {8, 255}, {9, 12}, {10, 12}, {13, 1}, {18, 0}, {19, 16}, {0x37, 8}, {0x32, 0xa4}};
+  const uint8_t regs[][2] = {{0, 31}, {0, 0}, {0, 128}, {1, 63}, {2, 0}, {3, 16}, {4, 16}, {5, 0}, {6, 3}, {7, 0}, {8, 255}, {9, 12}, {10, 12}, {13, 1}, {18, 0}, {19, 16}, {0x37, 8}, {0x32, 0xbf}};
   for (auto& r : regs) {
     Wire.beginTransmission(0x18);
     Wire.write(r, 2);
@@ -250,7 +254,18 @@ void startAudio() {
   if (audioOK)
     digitalWrite(46, HIGH);
 }
-void status(char* buf, int n) { snprintf(buf, n, "audio=%d touch=%lu bank=%d mode=%d link=%d", int(audioOK.load()), (unsigned long)touches.load(), bank.load(), transport.load(), source.load()); }
+void audition() {
+  if (!audioOK || transport != 0)
+    return;
+  peak = 0;
+  for (int key : {60, 64, 67}) {
+    event(0x30000 + key, 104);
+    delay(240);
+    event(0x30000 + key, 0);
+    delay(100);
+  }
+}
+void status(char* buf, int n) { snprintf(buf, n, "audio=%d peak=%d touch=%lu bank=%d mode=%d link=%d", int(audioOK.load()), peak.load(), (unsigned long)touches.load(), bank.load(), transport.load(), source.load()); }
 }  // namespace stage
 extern "C" void __real__ZN4midi2inEiPKh(int, const uint8_t*);
 extern "C" void __wrap__ZN4midi2inEiPKh(int d, const uint8_t* p) {

@@ -603,7 +603,10 @@ static void command(const char* line, int dev) {
     return;
   }
 #ifdef LIL_AMOLED
-  if (!strcmp(cmd,"stage") && !fm1) {
+  if (!fm1 && (!strcmp(cmd,"stage") || !strcmp(cmd,"audition") || !strcmp(cmd,"axes"))) {
+    extern void panelOrientation(int);
+    if (!strcmp(cmd,"axes") && arg[0]>='0' && arg[0]<='7' && !arg[1]) panelOrientation(arg[0]-'0');
+    if (!strcmp(cmd,"audition")) stage::audition();
     char info[150];
     stage::status(info,sizeof info);
     extern void panelReport(char*,int);

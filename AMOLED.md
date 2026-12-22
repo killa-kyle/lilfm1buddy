@@ -52,3 +52,10 @@ from RLCD. Make a verified backup before installing. Build the RAM companion wit
 Copy `build/stage.app` and the standard `lilfm1.bin` to the LILBUDDY drive root.
 Keep private snapshots local. Eject the drive to access serial commands `stage`, `info` and `ls`.
 Run `g++ -std=c++17 tests/synth.cpp -o /tmp/test-synth && /tmp/test-synth` to test the DSP.
+
+With the board ejected and still attached, `stage` reports the last touch position in display
+pixels, the current bank (0–8), transport (0 stopped, 1 playing, 2 recording), and the peak
+sample value. A nonzero peak confirms generated samples only. `audition` plays C, E and G
+when stopped. For a different touch orientation, `axes N` saves a bitmask from 0 to 7.
+Bit 4 swaps the axes first, then bits 1 and 2 mirror X and Y respectively. The default is 3,
+following the [Waveshare audio example](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75/blob/main/examples/arduino/08_ES8311/08_ES8311.ino).

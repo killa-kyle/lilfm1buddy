@@ -1,6 +1,7 @@
 // Waveshare ESP32-S3-Touch-AMOLED-1.75-B, CO5300 QSPI and CST9217.
 #ifdef LIL_AMOLED
 #include <Arduino.h>
+#include <Preferences.h>
 #include <Wire.h>
 #include <driver/spi_master.h>
 
@@ -22,6 +23,7 @@ uint16_t* strip;
 std::atomic<int> progress;
 bool panelOK, touchOK;
 std::atomic<bool> notified;
+std::atomic<int> orientation{3};
 std::atomic<int> lastX{-1}, lastY{-1};
 void IRAM_ATTR signalTouch() { notified.store(true, std::memory_order_relaxed); }
 int page, armed, key = -1;
@@ -123,7 +125,17 @@ bool touch(int& x, int& y) {
   Wire.endTransmission();
   x = buf[1] * 16 + (buf[3] >> 4);
   y = buf[2] * 16 + (buf[3] & 15);
-  return buf[6] == 0xab && (buf[5] & 127) && (buf[0] & 15) == 6 && x < 466 && y < 466;
+  if (buf[6] != 0xab || !(buf[5] & 127) || (buf[0] & 15) != 6 || x >= 466 || y >= 466)
+    return false;
+  // Waveshare 08_ES8311 uses both axes mirrored at CO5300 rotation zero.
+  int axes = orientation;
+  if (axes & 4)
+    std::swap(x, y);
+  if (axes & 1)
+    x = 465 - x;
+  if (axes & 2)
+    y = 465 - y;
+  return true;
 }
 bool nearY(int y, int center) { return abs(y - center) <= 26; }
 bool ready(Led state) { return state == LED_READY || state == LED_ROUTING; }
@@ -255,6 +267,10 @@ void render(Led state, live::Screen s) {
 }  // namespace
 void rlcdProgress(int p) { progress = p; }
 void rlcdBegin() {
+  Preferences pref;
+  if (pref.begin("stage", true))
+    orientation = pref.getInt("axes", 3) & 7;
+  pref.end();
   Wire.begin(15, 14, 400000);
   pinMode(40, OUTPUT);
   digitalWrite(40, LOW);
@@ -298,5 +314,11 @@ void rlcdStatus(Led state) {
     render(state, s);
   }
 }
-void panelReport(char* out, int size) { snprintf(out, size, "panel=%d touchChip=%d x=%d y=%d", panelOK, touchOK, lastX.load(), lastY.load()); }
+void panelOrientation(int axes) {
+  Preferences pref;
+  if (axes >= 0 && axes <= 7 && pref.begin("stage", false) && pref.putInt("axes", axes))
+    orientation = axes;
+  pref.end();
+}
+void panelReport(char* out, int size) { snprintf(out, size, "panel=%d touchChip=%d axes=%d x=%d y=%d", panelOK, touchOK, orientation.load(), lastX.load(), lastY.load()); }
 #endif

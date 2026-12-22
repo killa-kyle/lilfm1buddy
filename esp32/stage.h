@@ -12,6 +12,7 @@ enum Command { None,
 Command take();
 void packet(int d, const uint8_t* m, unsigned n);
 void service();
+void audition();
 void status(char* buf, int n);
 }  // namespace stage
 #endif
